@@ -1,0 +1,167 @@
+
+from itertools import product
+
+# Evaluate a propositional logic expression
+def evaluate(expression, assignment):
+    if expression in assignment:
+        return assignment[expression]
+
+    if isinstance(expression, tuple):
+        operator = expression[0]
+
+        if operator == "NOT":
+            return not evaluate(expression[1], assignment)
+
+        elif operator == "AND":
+            return (evaluate(expression[1], assignment) and
+                    evaluate(expression[2], assignment))
+
+        elif operator == "OR":
+            return (evaluate(expression[1], assignment) or
+                    evaluate(expression[2], assignment))
+
+        elif operator == "IMPLIES":
+            return (not evaluate(expression[1], assignment) or
+                    evaluate(expression[2], assignment))
+
+        elif operator == "IFF":
+            return (evaluate(expression[1], assignment) ==
+                    evaluate(expression[2], assignment))
+
+    return False
+
+
+# Extract propositional symbols
+def extract_symbols(expression):
+    if isinstance(expression, str):
+        return {expression}
+
+    if isinstance(expression, tuple):
+        symbols = set()
+
+        for item in expression[1:]:
+            symbols.update(extract_symbols(item))
+
+        return symbols
+
+    return set()
+
+
+# Check whether KB entails the query
+def check_entailment(kb, query):
+
+    symbols = set()
+
+    for statement in kb:
+        symbols.update(extract_symbols(statement))
+
+    symbols.update(extract_symbols(query))
+
+    symbols = sorted(symbols)
+
+    print("\nPropositional Symbols:", symbols)
+    print("\nTruth Table:")
+
+    counterexample_found = False
+
+    # Generate all truth-value assignments
+    for values in product([False, True], repeat=len(symbols)):
+
+        assignment = dict(zip(symbols, values))
+
+        # Evaluate the entire knowledge base
+        kb_value = all(evaluate(statement, assignment)
+                       for statement in kb)
+
+        query_value = evaluate(query, assignment)
+
+        print(assignment,
+              "| KB =", kb_value,
+              "| Query =", query_value)
+
+        # Check for counterexample
+        if kb_value and not query_value:
+
+            print("\nNOT ENTAILED")
+            print("Counterexample:", assignment)
+
+            counterexample_found = True
+            break
+
+    if not counterexample_found:
+        print("\nENTAILED")
+
+
+# ---------------------------------
+# TEST CASES
+# ---------------------------------
+
+# Test Case 1: Query directly given as a fact
+print("\n========== TEST CASE 1 ==========")
+
+kb1 = ["P"]
+query1 = "P"
+
+check_entailment(kb1, query1)
+
+
+# Test Case 2: Query follows from implication
+print("\n========== TEST CASE 2 ==========")
+
+kb2 = [
+    ("IMPLIES", "P", "Q"),
+    "P"
+]
+
+query2 = "Q"
+
+check_entailment(kb2, query2)
+
+
+# Test Case 3: Query not entailed
+print("\n========== TEST CASE 3 ==========")
+
+kb3 = [
+    ("OR", "P", "Q")
+]
+
+query3 = "P"
+
+check_entailment(kb3, query3)
+
+
+# Test Case 4: Query follows from conjunction
+print("\n========== TEST CASE 4 ==========")
+
+kb4 = [
+    ("AND", "P", "Q")
+]
+
+query4 = "Q"
+
+check_entailment(kb4, query4)
+
+
+# Test Case 5: Implication alone does not entail P
+print("\n========== TEST CASE 5 ==========")
+
+kb5 = [
+    ("IMPLIES", "P", "Q")
+]
+
+query5 = "P"
+
+check_entailment(kb5, query5)
+
+
+# Additional example from the question
+print("\n========== ORIGINAL EXAMPLE ==========")
+
+kb6 = [
+    ("IMPLIES", "R", "W"),
+    "R"
+]
+
+query6 = "W"
+
+check_entailment(kb6, query6)
